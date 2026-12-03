@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, Plus, Trash2, UploadCloud, HelpCircle } from 'lucide-react';
+import { LogOut, Plus, Trash2, UploadCloud, HelpCircle, ChevronUp, ChevronDown } from 'lucide-react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -271,11 +271,14 @@ function AddVideoForm({ onAdded }: { onAdded: () => void }) {
   );
 }
 
-function VideoRow({ video, token, onDelete, onSaved }: {
+function VideoRow({ video, token, onDelete, onSaved, onMove, canMoveUp, canMoveDown }: {
   video: Video;
   token: string | null;
   onDelete: (id: string) => void;
   onSaved: (video: Video) => void;
+  onMove: (direction: -1 | 1) => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
 }) {
   const [editingQuiz, setEditingQuiz] = useState(false);
   const [quizQuestions, setQuizQuestions] = useState<QuizQuestionDraft[]>(video.quizQuestions ?? []);
@@ -284,6 +287,27 @@ function VideoRow({ video, token, onDelete, onSaved }: {
   const [error, setError] = useState('');
 
   const questionCount = video.quizQuestions?.length ?? 0;
+  const [replaceProgress, setReplaceProgress] = useState<number | null>(null);
+  const [replaceError, setReplaceError] = useState('');
+
+  async function handleReplaceFile(file: File) {
+    setReplaceError('');
+    setReplaceProgress(0);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const data = await apiUpload<{ video: Video }>(`/videos/${video.id}/file`, {
+        formData,
+        token,
+        onProgress: setReplaceProgress,
+      });
+      onSaved(data.video);
+    } catch (err) {
+      setReplaceError(err instanceof ApiError ? err.message : 'Could not upload the video.');
+    } finally {
+      setReplaceProgress(null);
+    }
+  }
 
   function openEditor() {
     setQuizQuestions(video.quizQuestions ?? []);
@@ -313,6 +337,26 @@ function VideoRow({ video, token, onDelete, onSaved }: {
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-start gap-2">
+        <div className="flex shrink-0 flex-col">
+          <button
+            type="button"
+            onClick={() => onMove(-1)}
+            disabled={!canMoveUp}
+            aria-label="Move mission up"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-text-muted disabled:opacity-30"
+          >
+            <ChevronUp className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onMove(1)}
+            disabled={!canMoveDown}
+            aria-label="Move mission down"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-text-muted disabled:opacity-30"
+          >
+            <ChevronDown className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
         <div className="flex-1">
           <VideoCard video={video} />
         </div>
@@ -325,6 +369,27 @@ function VideoRow({ video, token, onDelete, onSaved }: {
           <Trash2 className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
+
+      <label className="flex min-h-9 cursor-pointer items-center gap-1.5 self-start text-sm font-semibold text-primary">
+        <UploadCloud className="h-4 w-4" aria-hidden="true" />
+        {replaceProgress === null ? 'Replace video' : `Uploading… ${Math.round(replaceProgress)}%`}
+        <input
+          type="file"
+          accept="video/*"
+          className="sr-only"
+          disabled={replaceProgress !== null}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) handleReplaceFile(file);
+          }}
+        />
+      </label>
+      {replaceError && (
+        <p role="alert" className="text-alert">
+          {replaceError}
+        </p>
+      )}
 
       {!editingQuiz ? (
         <button
@@ -393,6 +458,25 @@ export function AdminDashboard() {
     refresh();
   }
 
+  // Optimistic: swap locally right away, then tell the server the new order;
+  // if that fails, reload the real order from the server.
+  async function handleMove(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= videos.length) return;
+    const next = [...videos];
+    [next[index], next[target]] = [next[target], next[index]];
+    setVideos(next);
+    try {
+      await apiFetch('/videos/reorder', {
+        method: 'POST',
+        token,
+        body: { orderedIds: next.map((v) => v.id) },
+      });
+    } catch {
+      refresh();
+    }
+  }
+
   function handleLogout() {
     logout();
     navigate('/login');
@@ -424,12 +508,15 @@ export function AdminDashboard() {
         <Card className="text-center text-text-muted">No missions yet. Add one above.</Card>
       ) : (
         <div className="flex flex-col gap-3">
-          {videos.map((video) => (
+          {videos.map((video, index) => (
             <VideoRow
               key={video.id}
               video={video}
               token={token}
               onDelete={handleDelete}
+              onMove={(direction) => handleMove(index, direction)}
+              canMoveUp={index > 0}
+              canMoveDown={index < videos.length - 1}
               onSaved={(updated) => setVideos((vs) => vs.map((v) => (v.id === updated.id ? updated : v)))}
             />
           ))}

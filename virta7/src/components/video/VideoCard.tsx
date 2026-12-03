@@ -13,9 +13,11 @@ const YOUTUBE_ENDED_STATE = 0;
 interface VideoCardProps {
   video: Video;
   onComplete?: () => void;
-  // Opens (and starts) this video without the child needing to tap it -
-  // used by the "Next mission" flow to jump straight into the next video.
-  autoOpen?: boolean;
+  // Controlled mode: the parent decides which card is open, so only one
+  // mission can be playing at a time. Leave `open` undefined for a card that
+  // manages its own open state (e.g. the admin preview).
+  open?: boolean;
+  onToggle?: () => void;
   // Shows a "Next mission" button once this video is finished, wired up by
   // the parent since it's the one that knows what "next" means.
   completed?: boolean;
@@ -23,8 +25,13 @@ interface VideoCardProps {
   onNext?: () => void;
 }
 
-export function VideoCard({ video, onComplete, autoOpen, completed, hasNext, onNext }: VideoCardProps) {
-  const [open, setOpen] = useState(false);
+export function VideoCard({ video, onComplete, open: openProp, onToggle, completed, hasNext, onNext }: VideoCardProps) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
+  function toggle() {
+    if (openProp !== undefined) onToggle?.();
+    else setInternalOpen((o) => !o);
+  }
   const [linkConfirmed, setLinkConfirmed] = useState(false);
   const { t } = useLanguage();
   const { kind, embedUrl } = classifyVideoUrl(video.url);
@@ -32,12 +39,6 @@ export function VideoCard({ video, onComplete, autoOpen, completed, hasNext, onN
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoElRef = useRef<HTMLVideoElement>(null);
   const firedRef = useRef(false);
-
-  // Tapping anywhere on the card (or arriving here via "Next mission")
-  // should start playback immediately, not just reveal a paused player.
-  useEffect(() => {
-    if (autoOpen) setOpen(true);
-  }, [autoOpen]);
 
   useEffect(() => {
     if (!open || kind !== 'file') return;
@@ -81,15 +82,17 @@ export function VideoCard({ video, onComplete, autoOpen, completed, hasNext, onN
 
   return (
     <Card className="flex flex-col gap-3">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-4 text-left">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
-          <PlayCircle className="h-6 w-6 text-primary" aria-hidden="true" />
-        </span>
-        <div className="flex-1">
-          <p className="font-bold text-text">{video.title}</p>
-          {video.description && <p className="text-sm text-text-muted">{video.description}</p>}
-        </div>
-      </button>
+      <div className="flex items-center gap-2">
+        <button type="button" onClick={toggle} className="flex flex-1 items-center gap-4 text-left">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
+            <PlayCircle className="h-6 w-6 text-primary" aria-hidden="true" />
+          </span>
+          <div className="flex-1">
+            <p className="font-bold text-text">{video.title}</p>
+            {video.description && <p className="text-sm text-text-muted">{video.description}</p>}
+          </div>
+        </button>
+      </div>
 
       {open && (
         <div className="overflow-hidden rounded-2xl bg-surface-alt">

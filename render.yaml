@@ -7,6 +7,9 @@ services:
     startCommand: npm start
     plan: starter
     envVars:
+      # Uploaded mission videos live on the persistent disk mounted here.
+      - key: DATA_DIR
+        value: /data
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_CODE

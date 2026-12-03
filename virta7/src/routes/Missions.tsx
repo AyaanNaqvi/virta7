@@ -91,9 +91,9 @@ export function Missions() {
   // The video that just finished (video + quiz, if any) - drives the "Next
   // mission" button. Cleared once the child moves on to the next one.
   const [completedId, setCompletedId] = useState<string | null>(null);
-  // Set when jumping to a video via "Next mission", so that card opens (and
-  // starts playing) itself instead of waiting for another tap.
-  const [autoOpenId, setAutoOpenId] = useState<string | null>(null);
+  // The one card that's currently open/playing - opening another closes it,
+  // so only a single mission can play at a time.
+  const [openId, setOpenId] = useState<string | null>(null);
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
   // Both the mission-of-day pick and "watched today" are date-derived, but
   // neither useState/useMemo re-evaluates on its own when the calendar day
@@ -141,10 +141,14 @@ export function Missions() {
 
   function jumpToVideo(video: Video) {
     setCompletedId(null);
-    setAutoOpenId(video.id);
+    setOpenId(video.id);
     requestAnimationFrame(() => {
       cardRefs.current[video.id]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
+  }
+
+  function toggleCard(id: string) {
+    setOpenId((cur) => (cur === id ? null : id));
   }
 
   function handleRandom() {
@@ -251,7 +255,8 @@ export function Missions() {
             <VideoCard
               video={missionOfDay}
               onComplete={() => handleVideoFinished(missionOfDay, true)}
-              autoOpen={autoOpenId === missionOfDay.id}
+              open={openId === missionOfDay.id}
+              onToggle={() => toggleCard(missionOfDay.id)}
               completed={completedId === missionOfDay.id}
               hasNext={Boolean(getNextVideo(missionOfDay.id))}
               onNext={() => {
@@ -271,7 +276,18 @@ export function Missions() {
               <h2 className="text-lg font-bold text-text">{t('missions_missionOfDay')}</h2>
             </div>
             <div ref={(el) => { cardRefs.current[missionOfDay.id] = el; }}>
-              <VideoCard video={missionOfDay} autoOpen={autoOpenId === missionOfDay.id} />
+              <VideoCard
+                video={missionOfDay}
+                onComplete={() => handleVideoFinished(missionOfDay, true)}
+                open={openId === missionOfDay.id}
+                onToggle={() => toggleCard(missionOfDay.id)}
+                completed={completedId === missionOfDay.id}
+                hasNext={Boolean(getNextVideo(missionOfDay.id))}
+                onNext={() => {
+                  const next = getNextVideo(missionOfDay.id);
+                  if (next) jumpToVideo(next);
+                }}
+              />
             </div>
           </div>
 
@@ -284,7 +300,8 @@ export function Missions() {
                     <VideoCard
                       video={video}
                       onComplete={() => handleVideoFinished(video, false)}
-                      autoOpen={autoOpenId === video.id}
+                      open={openId === video.id}
+                      onToggle={() => toggleCard(video.id)}
                       completed={completedId === video.id}
                       hasNext={Boolean(getNextVideo(video.id))}
                       onNext={() => {
@@ -300,14 +317,18 @@ export function Missions() {
         </>
       )}
 
-      <button
-        type="button"
-        onClick={handleRandom}
-        className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-border bg-surface px-4 font-semibold text-text active:bg-surface-alt"
-      >
-        <Shuffle className="h-4 w-4 text-primary" aria-hidden="true" />
-        {t('missions_randomMission')}
-      </button>
+      {/* Only offered once the mission of the day is done - until then the
+          other missions aren't even shown, so there'd be nothing to jump to. */}
+      {(!missionOfDay || watched) && (
+        <button
+          type="button"
+          onClick={handleRandom}
+          className="mt-6 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl border-2 border-border bg-surface px-4 font-semibold text-text active:bg-surface-alt"
+        >
+          <Shuffle className="h-4 w-4 text-primary" aria-hidden="true" />
+          {t('missions_randomMission')}
+        </button>
+      )}
 
       <AnimatePresence>
         {showPopup && missionOfDay && <MissionOfDayPopup video={missionOfDay} onDismiss={dismissPopup} />}

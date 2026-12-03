@@ -23,7 +23,7 @@ interface AuthContextValue {
     password: string;
     adminCode?: string;
   }) => Promise<void>;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, adminCode?: string) => Promise<void>;
   childLogin: (loginCode: string, pin: string) => Promise<void>;
   logout: () => void;
   updateUser: (patch: Partial<AuthUser>) => void;
@@ -63,10 +63,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, adminCode?: string) => {
       const data = await apiFetch<{ token: string; user: AuthUser }>('/auth/login', {
         method: 'POST',
-        body: { email, password },
+        body: { email, password, adminCode: adminCode || undefined },
       });
       persist(data.token, data.user);
     },

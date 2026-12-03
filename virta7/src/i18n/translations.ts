@@ -101,6 +101,7 @@ export interface Translations {
   login_logIn: string;
   login_noAccount: string;
   login_register: string;
+  login_imAdmin: string;
   login_enterCode: string;
   login_loginCode: string;
   login_pin: string;
@@ -282,6 +283,7 @@ const enUS: Translations = {
   login_logIn: 'Log in',
   login_noAccount: 'No account?',
   login_register: 'Register',
+  login_imAdmin: "I'm an admin",
   login_enterCode: 'Enter the login code and PIN your tutor gave you.',
   login_loginCode: 'Login code',
   login_pin: 'PIN',
@@ -467,6 +469,7 @@ const ptPT: Translations = {
   login_logIn: 'Iniciar sessão',
   login_noAccount: 'Não tens conta?',
   login_register: 'Registar',
+  login_imAdmin: 'Sou administrador',
   login_enterCode: 'Introduz o código e o PIN que o teu tutor te deu.',
   login_loginCode: 'Código de acesso',
   login_pin: 'PIN',
@@ -712,6 +715,7 @@ const es: Translations = {
   login_logIn: 'Iniciar sesión',
   login_noAccount: '¿No tienes cuenta?',
   login_register: 'Regístrate',
+  login_imAdmin: 'Soy administrador',
   login_enterCode: 'Introduce el código y el PIN que te dio tu tutor.',
   login_loginCode: 'Código de acceso',
   login_pin: 'PIN',
@@ -893,6 +897,7 @@ const no: Translations = {
   login_logIn: 'Logg inn',
   login_noAccount: 'Ingen konto?',
   login_register: 'Registrer deg',
+  login_imAdmin: 'Jeg er administrator',
   login_enterCode: 'Skriv inn koden og PIN-koden foresatt ga deg.',
   login_loginCode: 'Innloggingskode',
   login_pin: 'PIN',
@@ -1074,6 +1079,7 @@ const fr: Translations = {
   login_logIn: 'Connexion',
   login_noAccount: 'Pas de compte ?',
   login_register: "S'inscrire",
+  login_imAdmin: 'Je suis administrateur',
   login_enterCode: 'Entre le code et le code PIN donnés par ton tuteur.',
   login_loginCode: 'Code de connexion',
   login_pin: 'Code PIN',
@@ -1255,6 +1261,7 @@ const it: Translations = {
   login_logIn: 'Accedi',
   login_noAccount: 'Non hai un account?',
   login_register: 'Registrati',
+  login_imAdmin: 'Sono un amministratore',
   login_enterCode: 'Inserisci il codice e il PIN che ti ha dato il tuo tutor.',
   login_loginCode: 'Codice di accesso',
   login_pin: 'PIN',
@@ -1436,6 +1443,7 @@ const hu: Translations = {
   login_logIn: 'Bejelentkezés',
   login_noAccount: 'Nincs fiókod?',
   login_register: 'Regisztráció',
+  login_imAdmin: 'Adminisztrátor vagyok',
   login_enterCode: 'Add meg a bejelentkezési kódot és PIN-kódot, amit a gondviselődtől kaptál.',
   login_loginCode: 'Bejelentkezési kód',
   login_pin: 'PIN-kód',

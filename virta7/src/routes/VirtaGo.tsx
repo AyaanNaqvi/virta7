@@ -29,6 +29,11 @@ function makeMessage(sender: ChatMessage['sender'], text: string): ChatMessage {
   };
 }
 
+// Replies are plain text now, but chats saved earlier may still contain "**bold**" markers.
+function plain(text: string): string {
+  return text.replace(/\*\*/g, '');
+}
+
 function CharacterAvatar({ image, name, size = 36 }: { image: string; name: string; size?: number }) {
   return (
     <span
@@ -116,7 +121,7 @@ export function VirtaGo() {
     const last = messages[messages.length - 1];
     if (!last || last.sender !== 'virta' || last.id === lastSpokenId.current) return;
     lastSpokenId.current = last.id;
-    speak(last.text, locale, character);
+    speak(plain(last.text), locale, character);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages, muted, character, locale]);
 
@@ -279,7 +284,7 @@ export function VirtaGo() {
                       : 'border border-border bg-surface text-text'
                   }`}
                 >
-                  {m.text}
+                  {plain(m.text)}
                 </div>
               </motion.div>
             ))}

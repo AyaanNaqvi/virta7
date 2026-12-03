@@ -199,12 +199,17 @@ app.post('/api/auth/register', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const { email, password } = req.body ?? {};
+  const { email, password, adminCode } = req.body ?? {};
   const user = db.users.find(
     (u) => u.email && u.email.toLowerCase() === (email ?? '').toLowerCase()
   );
   if (!user || !verifyPassword(password ?? '', user.passwordHash)) {
     return res.status(401).json({ error: 'Incorrect email or password' });
+  }
+  // The admin code is optional at login, but if someone enters one it has to
+  // be right and the account has to actually be an admin.
+  if (adminCode && (user.role !== 'admin' || adminCode !== ADMIN_CODE)) {
+    return res.status(403).json({ error: 'Incorrect admin code' });
   }
   const token = signToken(user);
   res.json({ token, user: publicUser(user) });
@@ -646,6 +651,32 @@ app.post('/api/videos', requireAuth, requireRole('admin'), (req, res) => {
   res.status(201).json({ video });
 });
 
+// Sets the order missions are shown in. Any videos missing from orderedIds
+// keep their relative order after the listed ones, so a stale client can't
+// accidentally drop a mission.
+app.post('/api/videos/reorder', requireAuth, requireRole('admin'), (req, res) => {
+  const { orderedIds } = req.body ?? {};
+  if (!Array.isArray(orderedIds)) {
+    return res.status(400).json({ error: 'orderedIds must be an array' });
+  }
+  const byId = new Map(db.videos.map((v) => [v.id, v]));
+  const seen = new Set();
+  const reordered = [];
+  for (const id of orderedIds) {
+    const video = byId.get(id);
+    if (video && !seen.has(id)) {
+      seen.add(id);
+      reordered.push(video);
+    }
+  }
+  for (const video of db.videos) {
+    if (!seen.has(video.id)) reordered.push(video);
+  }
+  db.videos.splice(0, db.videos.length, ...reordered);
+  db.persist();
+  res.json({ videos: db.videos });
+});
+
 app.post('/api/videos/upload', requireAuth, requireRole('admin'), upload.single('file'), (req, res) => {
   const { title, description, quizStarReward } = req.body ?? {};
   if (!title || !req.file) {
@@ -669,6 +700,27 @@ app.post('/api/videos/upload', requireAuth, requireRole('admin'), upload.single(
   db.videos.push(video);
   db.persist();
   res.status(201).json({ video });
+});
+
+// Swaps in a new file for an existing mission, keeping its title and quiz.
+app.post('/api/videos/:id/file', requireAuth, requireRole('admin'), upload.single('file'), (req, res) => {
+  const video = db.videos.find((v) => v.id === req.params.id);
+  if (!req.file) return res.status(400).json({ error: 'a video file is required' });
+  if (!video) {
+    unlinkSync(req.file.path);
+    return res.status(404).json({ error: 'Video not found' });
+  }
+  const previousUrl = video.url;
+  video.url = `/uploads/${req.file.filename}`;
+  db.persist();
+  if (previousUrl.startsWith('/uploads/')) {
+    try {
+      unlinkSync(path.join(UPLOADS_DIR, path.basename(previousUrl)));
+    } catch {
+      // old file already gone; nothing to clean up
+    }
+  }
+  res.json({ video });
 });
 
 app.patch('/api/videos/:id', requireAuth, requireRole('admin'), (req, res) => {

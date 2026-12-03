@@ -4,9 +4,18 @@ import { loadJSON, saveJSON } from './storage';
 
 export type VirtaCharacter = 'virtinho' | 'virtinha';
 
+// Teen-sounding: both characters sit higher and a touch quicker than an adult
+// voice would. The male voice is only nudged up from its natural adult depth
+// (a teenage boy's voice is lighter, not squeaky); the female voice gets a
+// brighter, youthful lift.
 export const VOICE_PITCH: Record<VirtaCharacter, number> = {
-  virtinho: 0.8,
-  virtinha: 1.15,
+  virtinho: 1.0,
+  virtinha: 1.3,
+};
+
+const VOICE_RATE: Record<VirtaCharacter, number> = {
+  virtinho: 1.05,
+  virtinha: 1.08,
 };
 
 // Used when the platform genuinely offers only one voice for the language
@@ -14,8 +23,8 @@ export const VOICE_PITCH: Record<VirtaCharacter, number> = {
 // locale with no gender variants at all). Pitch is the only lever left, so
 // push it further than the normal gap to read as clearly male/female.
 const FALLBACK_PITCH: Record<VirtaCharacter, number> = {
-  virtinho: 0.7,
-  virtinha: 1.15,
+  virtinho: 0.85,
+  virtinha: 1.3,
 };
 
 const VOICE_MUTED_KEY = 'virtaVoiceMuted';
@@ -165,8 +174,8 @@ export async function speak(text: string, locale: LocaleCode, character: VirtaCh
 
   const options =
     pick.index === undefined
-      ? { text, lang: langTag, pitch, rate: 1, volume: 1, queueStrategy: QueueStrategy.Flush }
-      : { text, lang: langTag, pitch, rate: 1, volume: 1, voice: pick.index, queueStrategy: QueueStrategy.Flush };
+      ? { text, lang: langTag, pitch, rate: VOICE_RATE[character], volume: 1, queueStrategy: QueueStrategy.Flush }
+      : { text, lang: langTag, pitch, rate: VOICE_RATE[character], volume: 1, voice: pick.index, queueStrategy: QueueStrategy.Flush };
 
   TextToSpeech.speak(options).catch(() => {
     // No TTS engine available on this device; fail silently.
