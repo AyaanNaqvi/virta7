@@ -234,41 +234,12 @@ export function Missions() {
     return orderedList[idx + 1];
   }
 
-  // Stay on the big centered mission-of-day view through the "Next mission"
-  // moment, even though it's technically been marked watched already -
-  // otherwise the button would vanish the instant it appears, since marking
-  // it watched is what normally collapses this into the compact layout.
-  const missionOfDayExpanded = Boolean(missionOfDay) && (!watched || completedId === missionOfDay?.id);
-
   return (
     <PageContainer>
       <h1 className="mb-1 text-2xl font-bold text-text">{t('missions_title')}</h1>
       <p className="mb-6 text-text-muted">{t('missions_subtitle')}</p>
 
-      {missionOfDay && missionOfDayExpanded && (
-        <div className="flex min-h-[65vh] flex-col items-center justify-center gap-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
-            <h2 className="text-lg font-bold text-text">{t('missions_missionOfDay')}</h2>
-          </div>
-          <div ref={(el) => { cardRefs.current[missionOfDay.id] = el; }} className="w-full max-w-sm">
-            <VideoCard
-              video={missionOfDay}
-              onComplete={() => handleVideoFinished(missionOfDay, true)}
-              open={openId === missionOfDay.id}
-              onToggle={() => toggleCard(missionOfDay.id)}
-              completed={completedId === missionOfDay.id}
-              hasNext={Boolean(getNextVideo(missionOfDay.id))}
-              onNext={() => {
-                const next = getNextVideo(missionOfDay.id);
-                if (next) jumpToVideo(next);
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {missionOfDay && !missionOfDayExpanded && (
+      {missionOfDay && (
         <>
           <div className="mb-6">
             <div className="mb-2 flex items-center gap-2">
@@ -317,8 +288,7 @@ export function Missions() {
         </>
       )}
 
-      {/* Only offered once the mission of the day is done - until then the
-          other missions aren't even shown, so there'd be nothing to jump to. */}
+      {/* Only offered once the mission of the day is done. */}
       {(!missionOfDay || watched) && (
         <button
           type="button"
