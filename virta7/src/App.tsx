@@ -26,6 +26,7 @@ import { Stars } from './routes/Stars';
 import { Diary } from './routes/Diary';
 import { DiaryEntryForm } from './routes/DiaryEntryForm';
 import { Profile } from './routes/Profile';
+import { Privacy } from './routes/Privacy';
 
 function RootRedirect() {
   const { user } = useAuth();
@@ -100,6 +101,7 @@ function AppRoutes() {
 
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route
         path="/admin/dashboard"
         element={
