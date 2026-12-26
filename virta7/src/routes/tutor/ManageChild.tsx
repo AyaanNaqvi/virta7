@@ -5,6 +5,7 @@ import { PageContainer } from '../../components/layout/PageContainer';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { StarBadge } from '../../components/ui/StarBadge';
+import { ChildPermissions } from '../../components/account/ChildPermissions';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiFetch, ApiError } from '../../lib/api';
 import { getAvatar } from '../../data/avatars';
@@ -444,6 +445,8 @@ export function ManageChild() {
           ))}
         {diaryEntries.length === 0 && <Card className="text-center text-text-muted">No diary entries yet.</Card>}
       </div>
+
+      <ChildPermissions child={child} onChanged={setChild} />
     </PageContainer>
   );
 }

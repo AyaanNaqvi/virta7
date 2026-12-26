@@ -5,6 +5,8 @@ import { PageContainer } from '../../components/layout/PageContainer';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { StarBadge } from '../../components/ui/StarBadge';
+import { AccountFooter } from '../../components/account/AccountFooter';
+import { ConsentChoices } from '../../components/account/ChildPermissions';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiFetch, ApiError } from '../../lib/api';
 import { registerForPushNotifications } from '../../lib/push';
@@ -17,6 +19,8 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
   const [name, setName] = useState('');
   const [avatarId, setAvatarId] = useState(AVATAR_OPTIONS[0].id);
   const [pin, setPin] = useState('');
+  const [agreed, setAgreed] = useState(false);
+  const [allowChat, setAllowChat] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -28,9 +32,11 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
     }
     setSaving(true);
     try {
-      await apiFetch('/children', { method: 'POST', token, body: { name, avatarId, pin } });
+      await apiFetch('/children', { method: 'POST', token, body: { name, avatarId, pin, consent: agreed, allowChat } });
       setName('');
       setPin('');
+      setAgreed(false);
+      setAllowChat(false);
       setOpen(false);
       onAdded();
     } catch (err) {
@@ -94,6 +100,7 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
         aria-label="Child PIN"
         className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-text"
       />
+      <ConsentChoices agreed={agreed} onAgreedChange={setAgreed} chat={allowChat} onChatChange={setAllowChat} />
       {error && (
         <p role="alert" className="text-alert">
           {error}
@@ -103,7 +110,7 @@ function AddChildForm({ onAdded }: { onAdded: () => void }) {
         <Button variant="ghost" className="flex-1" onClick={() => setOpen(false)}>
           Cancel
         </Button>
-        <Button className="flex-1" onClick={handleAdd} disabled={saving || !name || pin.length < 4}>
+        <Button className="flex-1" onClick={handleAdd} disabled={saving || !agreed || !name || pin.length < 4}>
           Save
         </Button>
       </div>
@@ -273,6 +280,7 @@ export function TutorDashboard() {
                     <p className="text-sm text-text-muted">
                       Login code: <span className="font-mono font-semibold text-text">{child.loginCode}</span>
                     </p>
+                    {!child.consent && <p className="text-sm font-semibold text-alert">Your permission is needed. Tap to review.</p>}
                   </div>
                 </Link>
                 <button
@@ -299,6 +307,8 @@ export function TutorDashboard() {
       <p className="mt-6 text-center text-sm text-text-muted">
         Videos are managed by an admin and shown to every child automatically.
       </p>
+
+      <AccountFooter />
     </PageContainer>
   );
 }
