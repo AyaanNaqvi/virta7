@@ -21,6 +21,7 @@ export interface AuthUser {
   role: AuthRole;
   name: string;
   email?: string;
+  hasPassword?: boolean; // false for adults who only use Google
   avatarId?: string;
   tutorId?: string | null;
   loginCode?: string;
