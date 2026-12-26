@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { PageContainer } from '../components/layout/PageContainer';
 import { Card } from '../components/ui/Card';
@@ -97,6 +97,13 @@ export function Profile() {
       >
         {t('profile_logOut')}
       </Button>
+
+      <Card className="mt-6 text-center">
+        <p className="text-text">{t('profile_askDelete')}</p>
+        <Link to="/privacy" className="inline-flex min-h-11 items-center font-semibold text-primary underline">
+          {t('privacy_link')}
+        </Link>
+      </Card>
     </PageContainer>
   );
 }
