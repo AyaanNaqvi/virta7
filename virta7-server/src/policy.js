@@ -1,4 +1,4 @@
-import { CONTACT_EMAIL, DEVELOPER_NAME } from './config.js';
+import { CONTACT_EMAIL, DEVELOPER_NAME, GOOGLE_CLIENT_IDS } from './config.js';
 
 // The one copy of the privacy policy: the app and the public web page both use it.
 // Change POLICY_VERSION whenever the meaning changes; it is saved with each
@@ -31,6 +31,9 @@ export const POLICY = {
       heading: 'What we collect',
       text: [
         'About adults: name, email address and password. If notifications are turned on, also a code that identifies the device.',
+        ...(GOOGLE_CLIENT_IDS.length > 0
+          ? ['Google sign-in: adults can choose to sign in with Google. Google then tells us their name, email address and a Google account number. We do not get their Google password. Children do not use Google sign-in.']
+          : []),
         'About children: the name the adult enters (a nickname is fine), chosen picture, login code and PIN, timetable, tasks, rewards, stars, diary entries and display settings.',
         'AI chat: the messages the child types or speaks, only if the adult turns the chat on.',
         'Passwords and PINs are stored in scrambled form, so we cannot read them.',
