@@ -1,4 +1,6 @@
 {
+  "buildCommand": "npm run build && cat app-download/virta7-debug.apk.part* > dist/virta7-debug.apk",
+  "outputDirectory": "dist",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
