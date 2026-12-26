@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { apiFetch } from '../lib/api';
+import { forgetGoogleAccount } from '../lib/googleSignIn';
 import type { AuthRole, AuthUser } from '../types/backend';
 
 const TOKEN_KEY = 'virta7:authToken';
@@ -22,9 +23,12 @@ interface AuthContextValue {
     email: string;
     password: string;
     adminCode?: string;
+    acceptedPolicy: boolean;
   }) => Promise<void>;
   login: (email: string, password: string, adminCode?: string) => Promise<void>;
   childLogin: (loginCode: string, pin: string) => Promise<void>;
+  googleLogin: (idToken: string) => Promise<void>;
+  connectGoogle: (idToken: string, password: string) => Promise<void>;
   logout: () => void;
   updateUser: (patch: Partial<AuthUser>) => void;
 }
@@ -52,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: string;
       password: string;
       adminCode?: string;
+      acceptedPolicy: boolean;
     }) => {
       const data = await apiFetch<{ token: string; user: AuthUser }>('/auth/register', {
         method: 'POST',
@@ -84,7 +89,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persist]
   );
 
+  const googleLogin = useCallback(
+    async (idToken: string) => {
+      const data = await apiFetch<{ token: string; user: AuthUser }>('/auth/google', {
+        method: 'POST',
+        body: { idToken },
+      });
+      persist(data.token, data.user);
+    },
+    [persist]
+  );
+
+  const connectGoogle = useCallback(
+    async (idToken: string, password: string) => {
+      const data = await apiFetch<{ token: string; user: AuthUser }>('/auth/google/link', {
+        method: 'POST',
+        body: { idToken, password },
+      });
+      persist(data.token, data.user);
+    },
+    [persist]
+  );
+
   const logout = useCallback(() => {
+    void forgetGoogleAccount();
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
     setToken(null);
@@ -108,10 +136,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register,
       login,
       childLogin,
+      googleLogin,
+      connectGoogle,
       logout,
       updateUser,
     }),
-    [token, user, register, login, childLogin, logout, updateUser]
+    [token, user, register, login, childLogin, googleLogin, connectGoogle, logout, updateUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
