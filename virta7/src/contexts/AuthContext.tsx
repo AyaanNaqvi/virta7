@@ -27,7 +27,7 @@ interface AuthContextValue {
   }) => Promise<void>;
   login: (email: string, password: string, adminCode?: string) => Promise<void>;
   childLogin: (loginCode: string, pin: string) => Promise<void>;
-  googleLogin: (idToken: string) => Promise<void>;
+  googleLogin: (idToken: string, acceptedPolicy?: boolean) => Promise<void>;
   connectGoogle: (idToken: string, password: string) => Promise<void>;
   logout: () => void;
   updateUser: (patch: Partial<AuthUser>) => void;
@@ -90,10 +90,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const googleLogin = useCallback(
-    async (idToken: string) => {
+    async (idToken: string, acceptedPolicy = false) => {
       const data = await apiFetch<{ token: string; user: AuthUser }>('/auth/google', {
         method: 'POST',
-        body: { idToken },
+        body: { idToken, acceptedPolicy },
       });
       persist(data.token, data.user);
     },
