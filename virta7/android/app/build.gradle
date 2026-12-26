@@ -1,5 +1,16 @@
 apply plugin: 'com.android.application'
 
+// The release key and its passwords are kept outside the project, so they can't end
+// up on GitHub. Default place: a ".virta7" folder in your user folder.
+def keystorePropertiesFile = file(System.getenv('VIRTA7_KEYSTORE_PROPERTIES')
+        ?: new File(System.getProperty('user.home'), '.virta7/keystore.properties').path)
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+} else {
+    logger.warn("No release key found at ${keystorePropertiesFile}. Release builds will not be signed.")
+}
+
 android {
     namespace = "com.virta7.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -27,12 +38,23 @@ android {
             v1SigningEnabled true
             v2SigningEnabled true
         }
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
