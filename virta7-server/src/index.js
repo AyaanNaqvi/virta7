@@ -149,6 +149,8 @@ const genLoginCode = customAlphabet('ABCDEFGHJKMNPQRSTUVWXYZ23456789', 6);
 
 function publicUser(user) {
   const { passwordHash, pin, pinHash, googleSub, ...safe } = user;
+  // Lets the app know who confirms with Google instead of a password.
+  if (user.role !== 'child') safe.hasPassword = Boolean(passwordHash);
   return safe;
 }
 
@@ -361,6 +363,14 @@ app.post('/api/auth/google', async (req, res) => {
       email: sameEmail.email,
     });
   }
+  // Someone new must agree to the privacy policy before an account is made.
+  if (req.body?.acceptedPolicy !== true) {
+    return res.status(409).json({
+      error: 'Please agree to the privacy policy to create your account.',
+      code: 'google_agree_required',
+      email: account.email,
+    });
+  }
   const newAccounts = registerGuard(req);
   if (isBlocked(newAccounts, req, res)) return;
   countAttempt(newAccounts);
@@ -370,6 +380,7 @@ app.post('/api/auth/google', async (req, res) => {
     name: account.name,
     email: account.email,
     googleSub: account.sub,
+    acceptedPolicy: POLICY_VERSION,
     createdAt: new Date().toISOString(),
   };
   db.users.push(user);
@@ -545,7 +556,7 @@ app.delete('/api/auth/me', requireAuth, async (req, res) => {
     : verifyPassword(isChild ? pin : password, isChild ? me.pinHash : me.passwordHash);
   if (!confirmed) {
     countAttempt(guard);
-    return res.status(401).json({ error: isChild ? 'Incorrect PIN' : 'Incorrect password' });
+    return res.status(401).json({ error: google ? 'That is a different Google account.' : isChild ? 'Incorrect PIN' : 'Incorrect password' });
   }
   deleteUsers([me.id]);
   res.status(204).end();

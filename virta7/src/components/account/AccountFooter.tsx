@@ -4,6 +4,8 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiFetch, ApiError } from '../../lib/api';
+import { googleSignInAvailable } from '../../lib/googleSignIn';
+import { GoogleButton } from '../auth/GoogleButton';
 
 // Privacy policy link and account deletion, shown under the tutor and admin dashboards.
 export function AccountFooter() {
@@ -13,6 +15,8 @@ export function AccountFooter() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  // People who only use Google have no password, so they confirm with Google.
+  const usesGoogle = user?.hasPassword === false && googleSignInAvailable;
 
   function close() {
     setOpen(false);
@@ -20,11 +24,11 @@ export function AccountFooter() {
     setError('');
   }
 
-  async function handleDelete() {
+  async function handleDelete(proof: { password: string } | { idToken: string }) {
     setError('');
     setDeleting(true);
     try {
-      await apiFetch('/auth/me', { method: 'DELETE', token, body: { password } });
+      await apiFetch('/auth/me', { method: 'DELETE', token, body: proof });
       logout();
       navigate('/login', { replace: true });
     } catch (err) {
@@ -54,6 +58,16 @@ export function AccountFooter() {
               ? 'This deletes your account and every child you added, with their timetables, tasks, rewards, stars and diaries. This cannot be undone.'
               : 'This deletes your account. Missions stay in the app. This cannot be undone.'}
           </p>
+          {usesGoogle ? (
+            <>
+              <p className="text-text">To confirm, choose your Google account. Your account is deleted straight away.</p>
+              <GoogleButton
+                disabled={deleting}
+                onToken={(idToken) => handleDelete({ idToken })}
+                onError={() => setError('Google sign-in did not work. Please try again.')}
+              />
+            </>
+          ) : (
           <input
             type="password"
             value={password}
@@ -63,6 +77,7 @@ export function AccountFooter() {
             autoComplete="current-password"
             className="min-h-11 w-full rounded-xl border border-border bg-surface px-3 text-text"
           />
+          )}
           {error && (
             <p role="alert" className="text-alert">
               {error}
@@ -72,9 +87,16 @@ export function AccountFooter() {
             <Button variant="ghost" className="flex-1" onClick={close} disabled={deleting}>
               Cancel
             </Button>
-            <Button variant="alert" className="flex-1" onClick={handleDelete} disabled={deleting || !password}>
-              Delete
-            </Button>
+            {!usesGoogle && (
+              <Button
+                variant="alert"
+                className="flex-1"
+                onClick={() => handleDelete({ password })}
+                disabled={deleting || !password}
+              >
+                Delete
+              </Button>
+            )}
           </div>
         </div>
       )}

@@ -36,7 +36,7 @@ after(() => s.stop());
 
 let nextIp = 1;
 const signIn = (token, body = {}, path = '/api/auth/google') =>
-  s.call('POST', path, { ip: `192.0.2.${nextIp++}`, body: { idToken: token, ...body } });
+  s.call('POST', path, { ip: `192.0.2.${nextIp++}`, body: { idToken: token, acceptedPolicy: true, ...body } });
 const link = (token, password) => signIn(token, { password }, '/api/auth/google/link');
 const accountsFor = (email) => s.saved().users.filter((u) => u.email?.toLowerCase() === email.toLowerCase());
 
@@ -52,6 +52,26 @@ test('a new person gets one tutor account and gets the same one next time', asyn
   // Still the same account if the person changes their Google email.
   const renamed = await signIn(idToken({ sub: 'g-new', email: 'renamed@example.test' }));
   assert.equal(renamed.json.user.id, first.json.user.id);
+});
+
+test('a new person must agree to the privacy policy before an account is made', async () => {
+  const token = idToken({ sub: 'g-agree', email: 'agree@example.test' });
+  for (const acceptedPolicy of [undefined, false, 'true', 1]) {
+    const r = await signIn(token, { acceptedPolicy });
+    assert.equal(r.status, 409);
+    assert.equal(r.json.code, 'google_agree_required');
+    assert.ok(!r.json.token);
+  }
+  assert.equal(accountsFor('agree@example.test').length, 0);
+  assert.equal((await signIn(token, { acceptedPolicy: true })).status, 201);
+  // Someone who already joined is not asked again.
+  assert.equal((await signIn(token, { acceptedPolicy: undefined })).status, 200);
+});
+
+test('the app is told whether an adult has a password', async () => {
+  const viaGoogle = await signIn(idToken({ sub: 'g-flag', email: 'flag@example.test' }));
+  assert.equal(viaGoogle.json.user.hasPassword, false);
+  assert.equal((await s.register('tutor', 'flag2@example.test')).json.user.hasPassword, true);
 });
 
 test('a Google-only account cannot be opened or re-registered with a password', async () => {
@@ -131,7 +151,9 @@ test('a Google-only tutor can delete their account by confirming with Google', a
   const { token } = (await signIn(mine)).json;
   const del = (body) => s.call('DELETE', '/api/auth/me', { token, body });
   assert.equal((await del({ password: '' })).status, 401);
-  assert.equal((await del({ idToken: idToken({ sub: 'g-x', email: 'x@example.test' }) })).status, 401);
+  const wrong = await del({ idToken: idToken({ sub: 'g-x', email: 'x@example.test' }) });
+  assert.equal(wrong.status, 401);
+  assert.equal(wrong.json.error, 'That is a different Google account.');
   assert.equal((await del({ idToken: mine })).status, 204);
   assert.equal(accountsFor('del@example.test').length, 0);
 });
