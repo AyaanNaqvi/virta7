@@ -22,6 +22,13 @@ export function removeKey(key: string): void {
   localStorage.removeItem(PREFIX + key);
 }
 
+// Removes what this device saved for one person, such as their chats.
+export function removeUserData(userId: string): void {
+  for (const key of Object.keys(localStorage)) {
+    if (key.startsWith(PREFIX) && key.split(':').includes(userId)) localStorage.removeItem(key);
+  }
+}
+
 export const STORAGE_KEYS = {
   accessibility: 'accessibility',
   virtaGoMessages: 'virtaGoMessages',

@@ -3,9 +3,14 @@ export const API_ORIGIN = API_BASE.replace(/\/api\/?$/, '');
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  // Extra details some replies include, e.g. which Google sign-in step is needed.
+  code?: string;
+  email?: string;
+  constructor(status: number, message: string, details: { code?: string; email?: string } = {}) {
     super(message);
     this.status = status;
+    this.code = details.code;
+    this.email = details.email;
   }
 }
 
@@ -27,7 +32,7 @@ export async function apiFetch<T>(
   const data = isJson ? await res.json() : null;
 
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error || `Request failed (${res.status})`);
+    throw new ApiError(res.status, data?.error || `Request failed (${res.status})`, data ?? {});
   }
   return data as T;
 }

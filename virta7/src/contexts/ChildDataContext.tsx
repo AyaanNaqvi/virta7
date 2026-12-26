@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { apiFetch, ApiError } from '../lib/api';
 import { useAuth } from './AuthContext';
+import { removeUserData } from '../lib/storage';
 import type {
   AuthUser,
   BackendDiaryEntry,
@@ -39,7 +40,8 @@ interface ChildDataContextValue {
 const ChildDataContext = createContext<ChildDataContextValue | null>(null);
 
 export function ChildDataProvider({ children }: { children: ReactNode }) {
-  const { token, logout } = useAuth();
+  const { token, user, logout } = useAuth();
+  const userId = user?.id;
   const [routines, setRoutines] = useState<BackendRoutine[]>([]);
   const [tasks, setTasks] = useState<BackendTask[]>([]);
   const [rewards, setRewards] = useState<BackendReward[]>([]);
@@ -69,6 +71,7 @@ export function ChildDataProvider({ children }: { children: ReactNode }) {
       setStarsHistory(me.user.starsHistory ?? []);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
+        if (err.code === 'account_deleted' && userId) removeUserData(userId);
         logout();
         return;
       }
@@ -76,7 +79,7 @@ export function ChildDataProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [token, logout]);
+  }, [token, userId, logout]);
 
   useEffect(() => {
     refresh();

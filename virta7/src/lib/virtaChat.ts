@@ -4,6 +4,13 @@ interface Rule {
 }
 
 const RULES: Rule[] = [
+  // First, so a worrying message never gets a cheerful built-in reply.
+  {
+    keywords: ['hurt myself', 'kill', 'suicide', 'want to die', 'hurting me', 'hits me', 'hit me', 'touched me', 'not safe'],
+    replies: [
+      'That sounds serious, and it is not your fault. Please tell a trusted adult right now. If you are in danger, call the emergency number.',
+    ],
+  },
   {
     keywords: ['hi', 'hello', 'hey'],
     replies: ["Hi there! I'm glad you're here.", 'Hello! How are you feeling right now?'],

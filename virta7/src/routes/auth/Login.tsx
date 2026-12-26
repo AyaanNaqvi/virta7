@@ -3,10 +3,12 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Languages, UserCog, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { PageContainer } from '../../components/layout/PageContainer';
 import { Button } from '../../components/ui/Button';
+import { GoogleSignIn } from '../../components/auth/GoogleSignIn';
 import { useAuth, roleHome } from '../../contexts/AuthContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { LOCALES, type LocaleCode } from '../../i18n/locales';
 import { ApiError } from '../../lib/api';
+import { googleSignInAvailable } from '../../lib/googleSignIn';
 import virtinho from '../../assets/virtinho.jpg';
 import virtinha from '../../assets/virtinha.jpg';
 
@@ -202,6 +204,9 @@ export function Login() {
           >
             {t('login_logIn')}
           </Button>
+          {googleSignInAvailable && (
+            <GoogleSignIn inputClass={inputClass} disabled={loading} onError={setError} />
+          )}
           <button
             type="button"
             onClick={() => {
@@ -222,6 +227,12 @@ export function Login() {
           </p>
         </div>
       )}
+
+      <p className="mt-6 text-center">
+        <Link to="/privacy" className="inline-flex min-h-11 items-center font-semibold text-white underline drop-shadow">
+          {t('privacy_link')}
+        </Link>
+      </p>
     </PageContainer>
   );
 }

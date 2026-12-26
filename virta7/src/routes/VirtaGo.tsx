@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Volume2, VolumeX, Mic } from 'lucide-react';
+import { Send, Volume2, VolumeX, Mic, Flag } from 'lucide-react';
 import type { ChatMessage } from '../types';
+import type { AuthUser } from '../types/backend';
 import { loadJSON, saveJSON, removeKey, STORAGE_KEYS } from '../lib/storage';
 import { getVirtaReply } from '../lib/virtaChat';
-import { apiFetch } from '../lib/api';
+import { apiFetch, ApiError } from '../lib/api';
 import { speak, stopSpeaking, isVoiceMuted, setVoiceMuted } from '../lib/speech';
 import { isSpeechToTextSupported, listenOnce, stopListening } from '../lib/speechToText';
 import { useAuth } from '../contexts/AuthContext';
@@ -51,7 +52,8 @@ function CharacterPicker({ onPick }: { onPick: (character: Character) => void })
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 py-6 text-center">
       <h1 className="mb-1 text-2xl font-bold text-text">{t('virtago_whoChat')}</h1>
-      <p className="mb-8 text-text-muted">{t('virtago_pickFriend')}</p>
+      <p className="mb-2 text-text-muted">{t('virtago_pickFriend')}</p>
+      <p className="mb-8 font-semibold text-text">{t('virtago_aiNotice')}</p>
       <div className="grid w-full max-w-sm grid-cols-2 gap-4">
         {CHARACTERS.map((c) => (
           <motion.button
@@ -74,7 +76,7 @@ function CharacterPicker({ onPick }: { onPick: (character: Character) => void })
 
 export function VirtaGo() {
   const reduceMotion = useReduceMotion();
-  const { user } = useAuth();
+  const { user, token, updateUser } = useAuth();
   const { t, locale } = useLanguage();
   const [character, setCharacter] = useState<Character | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -84,8 +86,22 @@ export function VirtaGo() {
   const [listening, setListening] = useState(false);
   const [micSupported] = useState(() => isSpeechToTextSupported());
   const [confirmingReset, setConfirmingReset] = useState(false);
+  const [reporting, setReporting] = useState<ChatMessage | null>(null);
+  const [reportFailed, setReportFailed] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastSpokenId = useRef<string | null>(null);
+
+  // The adult can turn the chat on or off at any time, so check when it opens.
+  const chatAllowed = user?.consent?.chat === true;
+  useEffect(() => {
+    let current = true;
+    apiFetch<{ user: AuthUser }>('/auth/me', { token })
+      .then((data) => current && updateUser({ consent: data.user.consent }))
+      .catch(() => {}); // offline: keep the last known setting
+    return () => {
+      current = false;
+    };
+  }, [token, updateUser]);
 
   const active = CHARACTERS.find((c) => c.id === character);
   const storageKey = character
@@ -148,7 +164,7 @@ export function VirtaGo() {
   async function handleSend() {
     const text = draft.trim();
     if (!text) return;
-    const history = messages.slice(-10).map((m) => ({
+    const history = messages.filter((m) => !m.reported).slice(-10).map((m) => ({
       role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
       content: m.text,
     }));
@@ -160,10 +176,16 @@ export function VirtaGo() {
     try {
       const data = await apiFetch<{ reply: string }>('/chat', {
         method: 'POST',
+        token,
         body: { message: text, history, language: locale },
       });
       reply = data.reply;
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'chat_off') {
+        updateUser({ consent: undefined }); // turned off while the chat was open
+        setIsTyping(false);
+        return;
+      }
       // Backend chat isn't configured or reachable — fall back to canned replies.
       reply = getVirtaReply(text);
     }
@@ -201,6 +223,22 @@ export function VirtaGo() {
     }
   }
 
+  // Sends the reply to an administrator and hides it from the chat.
+  async function handleReport() {
+    if (!reporting) return;
+    setReportFailed(false);
+    const before = messages.slice(0, messages.findIndex((m) => m.id === reporting.id));
+    const question = before.reverse().find((m) => m.sender === 'user');
+    try {
+      await apiFetch('/reports', { method: 'POST', token, body: { reply: reporting.text, message: question?.text } });
+      stopSpeaking();
+      setMessages((prev) => prev.map((m) => (m.id === reporting.id ? { ...m, reported: true } : m)));
+      setReporting(null);
+    } catch {
+      setReportFailed(true);
+    }
+  }
+
   function resetChat() {
     if (!character || !storageKey) return;
     removeKey(storageKey);
@@ -209,6 +247,16 @@ export function VirtaGo() {
     const name = CHARACTERS.find((c) => c.id === character)?.name ?? '';
     setMessages([makeMessage('virta', t('virtago_hiImName', { name }))]);
     setConfirmingReset(false);
+  }
+
+  if (!chatAllowed) {
+    return (
+      <div className="px-5 py-10 text-center">
+        <p className="rounded-3xl border border-border bg-surface p-6 text-lg font-semibold text-text">
+          {t('virtago_chatOff')}
+        </p>
+      </div>
+    );
   }
 
   if (!character || !active) {
@@ -265,6 +313,39 @@ export function VirtaGo() {
         </div>
       )}
 
+      <p className="border-b border-border bg-surface-alt px-5 py-2 text-center text-sm font-semibold text-text">
+        {t('virtago_aiNotice')}
+      </p>
+
+      {reporting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-sm rounded-3xl bg-surface p-5 text-center shadow-xl">
+            <p className="mb-4 font-semibold text-text">{t('virtago_reportConfirm')}</p>
+            {reportFailed && (
+              <p role="alert" className="mb-4 text-alert">
+                {t('login_error')}
+              </p>
+            )}
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => setReporting(null)}
+                className="min-h-11 flex-1 rounded-2xl border-2 border-border font-semibold text-text"
+              >
+                {t('virtago_cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={handleReport}
+                className="min-h-11 flex-1 rounded-2xl bg-alert font-semibold text-white"
+              >
+                {t('virtago_report')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-4">
         <div className="flex flex-col gap-3">
           <AnimatePresence initial={false}>
@@ -284,8 +365,22 @@ export function VirtaGo() {
                       : 'border border-border bg-surface text-text'
                   }`}
                 >
-                  {plain(m.text)}
+                  {m.reported ? <em>{t('virtago_reported')}</em> : plain(m.text)}
                 </div>
+                {m.sender === 'virta' && !m.reported && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReportFailed(false);
+                      setReporting(m);
+                    }}
+                    aria-label={t('virtago_report')}
+                    title={t('virtago_report')}
+                    className="flex min-h-11 min-w-11 items-center justify-center rounded-xl text-text-muted"
+                  >
+                    <Flag className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
               </motion.div>
             ))}
           </AnimatePresence>

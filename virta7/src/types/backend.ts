@@ -8,6 +8,14 @@ export interface StarsHistoryEntry {
   reason: string;
 }
 
+// What the child's adult agreed to. Missing for children added before this existed.
+export interface ChildConsent {
+  policyVersion: string;
+  agreedAt: string;
+  agreedBy: string;
+  chat: boolean;
+}
+
 export interface AuthUser {
   id: string;
   role: AuthRole;
@@ -20,6 +28,7 @@ export interface AuthUser {
   starsTotal?: number;
   starsHistory?: StarsHistoryEntry[];
   onboarded?: boolean;
+  consent?: ChildConsent;
   createdAt: string;
 }
 
@@ -31,6 +40,7 @@ export interface BackendChild {
   loginCode: string;
   tutorId: string | null;
   starsTotal: number;
+  consent?: ChildConsent;
   createdAt: string;
 }
 

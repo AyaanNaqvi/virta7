@@ -20,4 +20,5 @@ export interface ChatMessage {
   sender: 'user' | 'virta';
   text: string;
   createdAt: string; // ISO timestamp
+  reported?: boolean;
 }

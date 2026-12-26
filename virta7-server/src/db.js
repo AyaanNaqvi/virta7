@@ -16,6 +16,7 @@ function defaultData() {
     tasks: [],
     rewards: [],
     diaryEntries: [],
+    reports: [],
   };
 }
 
@@ -76,6 +77,9 @@ export const db = {
   },
   get diaryEntries() {
     return data.diaryEntries;
+  },
+  get reports() {
+    return data.reports;
   },
   persist() {
     save();
