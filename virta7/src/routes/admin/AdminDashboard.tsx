@@ -6,6 +6,8 @@ import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { VideoCard } from '../../components/video/VideoCard';
+import { AccountFooter } from '../../components/account/AccountFooter';
+import { ReportedReplies } from '../../components/account/ReportedReplies';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiFetch, apiUpload, ApiError } from '../../lib/api';
 import type { Video } from '../../types/backend';
@@ -522,6 +524,9 @@ export function AdminDashboard() {
           ))}
         </div>
       )}
+
+      <ReportedReplies />
+      <AccountFooter />
     </PageContainer>
   );
 }
