@@ -10,6 +10,13 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'http',
   },
+  plugins: {
+    SocialLogin: {
+      // Only Google is used. The others stay out of the app, above all Facebook,
+      // whose code collects data and doesn't belong in an app for children.
+      providers: { google: true, facebook: false, apple: false, twitter: false },
+    },
+  },
 };
 
 export default config;
